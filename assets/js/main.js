@@ -123,19 +123,116 @@
   window.addEventListener('load', aosInit);
 
   /**
-   * Init typed.js
+   * Text Scramble Animation for Hero roles
    */
-  const selectTyped = document.querySelector('.typed');
-  if (selectTyped) {
-    let typed_strings = selectTyped.getAttribute('data-typed-items');
-    typed_strings = typed_strings.split(',');
-    new Typed('.typed', {
-      strings: typed_strings,
-      loop: true,
-      typeSpeed: 100,
-      backSpeed: 50,
-      backDelay: 2000
-    });
+  class TextScramble {
+    constructor(el) {
+      this.el = el;
+      this.chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789@#$%&*+-/<>_';
+      this.update = this.update.bind(this);
+    }
+
+    setText(newText, initialOldText = null) {
+      const oldText = initialOldText !== null ? initialOldText : this.el.textContent;
+      const length = Math.max(oldText.length, newText.length);
+      const promise = new Promise((resolve) => (this.resolve = resolve));
+      this.queue = [];
+
+      for (let i = 0; i < length; i++) {
+        const from = oldText[i] || '';
+        const to = newText[i] || '';
+        const start = Math.floor(Math.random() * 18);
+        const end = start + Math.floor(Math.random() * 24) + 12;
+        this.queue.push({ from, to, start, end });
+      }
+
+      cancelAnimationFrame(this.frameRequest);
+      this.frame = 0;
+      this.el.setAttribute('aria-label', newText);
+      this.update();
+      return promise;
+    }
+
+    update() {
+      let output = '';
+      let complete = 0;
+
+      for (let i = 0, n = this.queue.length; i < n; i++) {
+        let { from, to, start, end, char } = this.queue[i];
+
+        if (this.frame >= end) {
+          complete++;
+          output += to;
+        } else if (this.frame >= start) {
+          if (to === ' ' || (to === '' && from === ' ')) {
+            output += to;
+          } else {
+            if (!char || Math.random() < 0.28) {
+              char = this.randomChar();
+              this.queue[i].char = char;
+            }
+            output += char;
+          }
+        } else {
+          output += from;
+        }
+      }
+
+      this.el.textContent = output;
+
+      if (complete === this.queue.length) {
+        this.resolve();
+      } else {
+        this.frameRequest = requestAnimationFrame(this.update);
+        this.frame++;
+      }
+    }
+
+    randomChar() {
+      return this.chars[Math.floor(Math.random() * this.chars.length)];
+    }
+  }
+
+  function initHeroScramble() {
+    const selectScramble = document.querySelector('.text-scramble');
+    if (!selectScramble) return;
+
+    const rawItems = selectScramble.getAttribute('data-scramble-items') || '';
+    const phrases = rawItems.split(',').map((item) => item.trim()).filter(Boolean);
+    if (phrases.length === 0) return;
+
+    const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const fx = new TextScramble(selectScramble);
+    let counter = 0;
+    let isFirstRun = true;
+
+    const nextPhrase = () => {
+      const targetPhrase = phrases[counter];
+
+      if (prefersReducedMotion) {
+        selectScramble.textContent = targetPhrase;
+        counter = (counter + 1) % phrases.length;
+        setTimeout(nextPhrase, 3000);
+        return;
+      }
+
+      const startFrom = isFirstRun ? '' : null;
+      isFirstRun = false;
+
+      fx.setText(targetPhrase, startFrom).then(() => {
+        setTimeout(nextPhrase, 2600);
+      });
+      counter = (counter + 1) % phrases.length;
+    };
+
+    // Sync scramble start with Hero title shutter opening
+    setTimeout(nextPhrase, 650);
+  }
+
+  if (document.readyState === 'complete') {
+    initHeroScramble();
+  } else {
+    window.addEventListener('load', initHeroScramble);
   }
 
   /**

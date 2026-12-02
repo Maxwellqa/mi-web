@@ -915,7 +915,9 @@ section,
   letter-spacing: 1px;
 }
 
-.hero p .typed {
+.hero p .text-scramble {
+  display: inline-block;
+  min-height: 1.3em;
   color: var(--color-accent);
   letter-spacing: 1.5px;
   text-shadow: 0 0 20px rgba(45, 212, 191, 0.3);
